@@ -63,19 +63,15 @@ namespace Template
         }
         
         private static bool _localMode = false;
-        private static HyperIo io;
+        private static HyperIo _io;
         
         public static void Main(string[] args)
         {
             try
             {
-                var tempFile = Directory.GetCurrentDirectory();
-                // Go 3 levels up
-                var parentDir = Directory.GetParent(tempFile)!.Parent!.Parent!.FullName;
-
-                // Combine with Program.cs
-                var programFile = Path.Combine(parentDir, "Program.cs");
-                // we parse the problem
+                var cwd = Directory.GetCurrentDirectory();
+                var parentDir = Directory.GetParent(cwd)!.Parent!.Parent!.FullName;
+                var programFile = Path.Combine(parentDir, "input.cs");
                 _localMode = true;
             }
             catch
@@ -92,58 +88,58 @@ namespace Template
                 RunOnlineJudge();
                 Solve();
             }
-            io.Flush();
+            _io.Flush();
         }
         
         private static void RunOnlineJudge()
         {
             var inputStream = Console.OpenStandardInput();
             var outputStream = Console.OpenStandardOutput();
-            io = new HyperIo(inputStream, outputStream);
+            _io = new HyperIo(inputStream, outputStream);
         }
         
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static int Int() => io.Int();
+        public static int Int() => _io.Int();
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static long Long() => io.Long();
+        public static long Long() => _io.Long();
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static double Double() => io.Double();
+        public static double Double() => _io.Double();
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static string Str() => io.Str();
+        public static string Str() => _io.Str();
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static string Line() => io.Line();
+        public static string Line() => _io.Line();
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static char Char() => io.Char();
+        public static char Char() => _io.Char();
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static char[] CharArray() => io.CharArray();
+        public static char[] CharArray() => _io.CharArray();
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static int[] Ints(int n) => io.IntArray(n);
+        public static int[] Ints(int n) => _io.IntArray(n);
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static long[] Longs(int n) => io.LongArray(n);
+        public static long[] Longs(int n) => _io.LongArray(n);
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static double[] Doubles(int n) => io.DoubleArray(n);
+        public static double[] Doubles(int n) => _io.DoubleArray(n);
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static string[] Strings(int n) => io.StrArray(n);
+        public static string[] Strings(int n) => _io.StrArray(n);
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static int[][] IntGrid(int rows, int cols) => io.IntMatrix(rows, cols);
+        public static int[][] IntGrid(int rows, int cols) => _io.IntMatrix(rows, cols);
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static long[][] LongGrid(int rows, int cols) => io.LongMatrix(rows, cols);
+        public static long[][] LongGrid(int rows, int cols) => _io.LongMatrix(rows, cols);
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static void Write<T>(T value) => io.Write(value);
+        public static void Write<T>(T value) => _io.Write(value);
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static void Write(this string format, params object[] args) => io.Write(format, args);
+        public static void Write(this string format, params object[] args) => _io.Write(format, args);
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static void WriteLine<T>(T value) => io.WriteLine(value);
+        public static void WriteLine<T>(T value) => _io.WriteLine(value);
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static void WriteLine() => io.WriteLine();
+        public static void WriteLine() => _io.WriteLine();
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static void WriteLine(string format, params object[] args) => io.WriteLine(format, args);
+        public static void WriteLine(string format, params object[] args) => _io.WriteLine(format, args);
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static void WriteLine<T>(this IEnumerable<T> array, string sep = " ") => io.Array(array, sep);
+        public static void WriteLine<T>(this IEnumerable<T> array, string sep = " ") => _io.Array(array, sep);
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static void WriteLine<T>(this T[][] matrix) => io.Matrix(matrix);
+        public static void WriteLine<T>(this T[][] matrix) => _io.Matrix(matrix);
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static void Debug<T>(this T value, string name = "Debug") => io.Pretty(value, name);
+        public static void Debug<T>(this T value, string name = "Debug") => _io.Pretty(value, name);
     }
     public class HyperIo : IDisposable
     {
