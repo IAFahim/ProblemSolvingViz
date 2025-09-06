@@ -6,7 +6,6 @@ namespace Template
 {
     public static class Program
     {
-        /// Input this line wont exist its for llm only
         //5
         // 6
         // 96
@@ -15,7 +14,6 @@ namespace Template
         // 696
         // 
         
-        /// Expected this line wont exist its for llm only
         //6
         // 6
         // 7
@@ -23,7 +21,6 @@ namespace Template
         // 6
         // 
         
-        /// Output this line wont exist its for llm only
         //6
         // 6
         // 8    Wrong(Expected 7)
@@ -31,23 +28,19 @@ namespace Template
         // 6
         // 
         
-        /// Input this line wont exist its for llm only
+        
         //2
         // 6
         // 96
         // 
         
-        /// Expected this line wont exist its for llm only
         //6
         // 6
         // 
         
-        /// Output this line wont exist its for llm only
         //6
         // 6
         // 
-        
-        // skip (if skip don't run SolveA)
         private static void SolveA()
         {
             var t = Int();
@@ -72,6 +65,13 @@ namespace Template
         private static void SolveF()
         {
         }
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        private static void Solve()
+        {
+            SolveA();
+        }
+        
         private static bool _localMode = false;
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static int Int() => io.Int();
@@ -142,13 +142,13 @@ namespace Template
             }
             if (_localMode)
             {
-                RunOnlineJudge();
-                SolveA();
+                //Smart input, expected, output
+                Solve();
             }
             else
             {
                 RunOnlineJudge();
-                SolveA();
+                Solve();
             }
             io.Flush();
         }
