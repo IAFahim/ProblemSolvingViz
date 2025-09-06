@@ -6,52 +6,106 @@ namespace Template
 {
     public static class Program
     {
-        //5
-        // 6
-        // 96
-        // 78
-        // 122
-        // 696
-        // 
-        
-        //6
-        // 6
-        // 7
-        // 1
-        // 6
-        // 
-        
-        
-        //2
-        // 6
-        // 96
-        // 
-        
-        //6
-        // 6
-        // 
-        
         private static void SolveA()
         {
-            var t = Int();
+            var t = ReadInt32();
             for (int i = 0; i < t; i++)
             {
-                var x = Str().ToCharArray().Min();
+                var x = ReadCharArray().Min();
                 WriteLine(x);
             }
         }
+
         private static void SolveB()
         {
+            var t = ReadInt32();
+            for (int _ = 0; _ < t; _++)
+            {
+                var n = ReadInt32();
+                var k = ReadInt32();
+                var a = ReadInt32Array(n);
+                var hikeState = new HikeState(n, k);
+                foreach (var d in a)
+                {
+                    var isRaining = d == 1;
+                    hikeState.Update(isRaining);
+                }
+
+                WriteLine(hikeState.PeaksClimbed);
+            }
         }
+
+        private class HikeState(int n, int k)
+        {
+            private readonly int _n = n;
+            private State _state;
+            private int _climbingDay;
+            public int PeaksClimbed;
+            public bool IsRested = true;
+
+            private enum State : byte
+            {
+                RestDay,
+                Hiking,
+            }
+
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            public void Update(bool isRaining)
+            {
+                switch (_state)
+                {
+                    case State.RestDay:
+                        if (IsRested && !isRaining) Hike();
+                        else Rest();
+                        break;
+                    case State.Hiking:
+                        if (!isRaining) Hike();
+                        else
+                        {
+                            Rest();
+                            _climbingDay = 0;
+                        }
+
+                        break;
+                    default:
+                        throw new ArgumentOutOfRangeException();
+                }
+            }
+
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            private void Rest()
+            {
+                IsRested = true;
+                _state = State.RestDay;
+            }
+
+            [MethodImpl(MethodImplOptions.AggressiveInlining)]
+            private void Hike()
+            {
+                _state = State.Hiking;
+                _climbingDay++;
+                IsRested = false;
+                if (_climbingDay == k)
+                {
+                    PeaksClimbed++;
+                    _climbingDay = 0;
+                    _state = State.RestDay;
+                }
+            }
+        }
+
         private static void SolveC()
         {
         }
+
         private static void SolveD()
         {
         }
+
         private static void SolveE()
         {
         }
+
         private static void SolveF()
         {
         }
@@ -59,100 +113,126 @@ namespace Template
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private static void Solve()
         {
-            SolveA();
+            SolveB();
         }
-        
-        private static bool _localMode = false;
-        private static HyperIo _io;
-        
+
+        private static bool _isLocalMode = false;
+        private static HyperIO _io;
+
         public static void Main(string[] args)
         {
             try
             {
-                var cwd = Directory.GetCurrentDirectory();
-                var parentDir = Directory.GetParent(cwd)!.Parent!.Parent!.FullName;
-                var programFile = Path.Combine(parentDir, "input.cs");
-                _localMode = true;
+                var currentDirectory = Directory.GetCurrentDirectory();
+                var parentDirectory = Directory.GetParent(currentDirectory)!.Parent!.Parent!.FullName;
+                var programFile = Path.Combine(parentDirectory, "input.cs");
+                _isLocalMode = true;
             }
             catch
             {
-                _localMode = false;
+                _isLocalMode = false;
             }
-            if (_localMode)
+
+            if (_isLocalMode)
             {
-                //Smart input, expected, output
+                InitializeIO();
                 Solve();
             }
             else
             {
-                RunOnlineJudge();
+                InitializeIO();
                 Solve();
             }
+
             _io.Flush();
         }
-        
-        private static void RunOnlineJudge()
+
+        private static void InitializeIO()
         {
             var inputStream = Console.OpenStandardInput();
             var outputStream = Console.OpenStandardOutput();
-            _io = new HyperIo(inputStream, outputStream);
+            _io = new HyperIO(inputStream, outputStream);
         }
-        
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static int Int() => _io.Int();
+        public static int ReadInt32() => _io.ReadInt32();
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static long Long() => _io.Long();
+        public static long ReadInt64() => _io.ReadInt64();
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static double Double() => _io.Double();
+        public static double ReadDouble() => _io.ReadDouble();
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static string Str() => _io.Str();
+        public static string ReadString() => _io.ReadString();
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static string Line() => _io.Line();
+        public static string ReadLine() => _io.ReadLine();
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static char Char() => _io.Char();
+        public static char ReadChar() => _io.ReadChar();
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static char[] CharArray() => _io.CharArray();
+        public static char[] ReadCharArray() => _io.ReadCharArray();
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static int[] Ints(int n) => _io.IntArray(n);
+        public static int[] ReadInt32Array(int count) => _io.ReadInt32Array(count);
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static long[] Longs(int n) => _io.LongArray(n);
+        public static long[] ReadInt64Array(int count) => _io.ReadInt64Array(count);
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static double[] Doubles(int n) => _io.DoubleArray(n);
+        public static double[] ReadDoubleArray(int count) => _io.ReadDoubleArray(count);
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static string[] Strings(int n) => _io.StrArray(n);
+        public static string[] ReadStringArray(int count) => _io.ReadStringArray(count);
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static int[][] IntGrid(int rows, int cols) => _io.IntMatrix(rows, cols);
+        public static int[][] ReadInt32Matrix(int rows, int cols) => _io.ReadInt32Matrix(rows, cols);
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static long[][] LongGrid(int rows, int cols) => _io.LongMatrix(rows, cols);
+        public static long[][] ReadInt64Matrix(int rows, int cols) => _io.ReadInt64Matrix(rows, cols);
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static void Write<T>(T value) => _io.Write(value);
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static void Write(this string format, params object[] args) => _io.Write(format, args);
+        public static void Write(string format, params object[] args) => _io.Write(format, args);
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static void WriteLine<T>(T value) => _io.WriteLine(value);
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static void WriteLine() => _io.WriteLine();
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static void WriteLine(string format, params object[] args) => _io.WriteLine(format, args);
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static void WriteLine<T>(this IEnumerable<T> array, string sep = " ") => _io.Array(array, sep);
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static void WriteLine<T>(this T[][] matrix) => _io.Matrix(matrix);
-        [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static void Debug<T>(this T value, string name = "Debug") => _io.Pretty(value, name);
-    }
-    public class HyperIo : IDisposable
-    {
-        private readonly Stream _inputStream, _outputStream;
-        private readonly byte[] _inputBuffer = new byte[262144];
-        private readonly StringBuilder _outputBuffer = new(131072);
-        private int _inputIndex, _inputSize;
-        private bool _disposed;
 
-        public HyperIo(Stream input, Stream output)
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static void WriteArray<T>(IEnumerable<T> array, string separator = " ") =>
+            _io.WriteArray(array, separator);
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static void WriteMatrix<T>(T[][] matrix) => _io.WriteMatrix(matrix);
+
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        public static void Debug<T>(T value, string name = "Debug") => _io.Debug(value, name);
+    }
+
+    public class HyperIO : IDisposable
+    {
+        private readonly Stream _inputStream;
+        private readonly Stream _outputStream;
+        private readonly byte[] _inputBuffer = new byte[1024 * 10];
+        private readonly StringBuilder _outputBuffer = new(1024 * 10);
+        private int _inputIndex;
+        private int _inputSize;
+        private bool _isDisposed;
+
+        public HyperIO(Stream inputStream, Stream outputStream)
         {
-            _inputStream = input;
-            _outputStream = output;
+            _inputStream = inputStream;
+            _outputStream = outputStream;
             _inputIndex = _inputSize = 0;
         }
 
@@ -165,11 +245,12 @@ namespace Template
                 _inputSize = _inputStream.Read(_inputBuffer, 0, _inputBuffer.Length);
                 if (_inputSize <= 0) return 0;
             }
+
             return _inputBuffer[_inputIndex++];
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public int Int()
+        public int ReadInt32()
         {
             int sign = 1;
             byte b;
@@ -178,6 +259,7 @@ namespace Template
                 if (b == 45) sign = -1;
                 if (b == 0) return 0;
             }
+
             int result = b - 48;
             while ((b = ReadByte()) >= 48 && b <= 57)
                 result = (result << 3) + (result << 1) + (b - 48);
@@ -186,7 +268,7 @@ namespace Template
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public long Long()
+        public long ReadInt64()
         {
             long sign = 1;
             byte b;
@@ -195,6 +277,7 @@ namespace Template
                 if (b == 45) sign = -1;
                 if (b == 0) return 0;
             }
+
             long result = b - 48;
             while ((b = ReadByte()) >= 48 && b <= 57)
                 result = (result << 3) + (result << 1) + (b - 48);
@@ -203,10 +286,10 @@ namespace Template
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public double Double() => double.Parse(Str(), CultureInfo.InvariantCulture);
+        public double ReadDouble() => double.Parse(ReadString(), CultureInfo.InvariantCulture);
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public string Str()
+        public string ReadString()
         {
             byte b;
             while ((b = ReadByte()) <= 32)
@@ -218,12 +301,13 @@ namespace Template
                 sb.Append((char)b);
                 b = ReadByte();
             }
+
             _inputIndex--;
             return sb.ToString();
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public string Line()
+        public string ReadLine()
         {
             var sb = new StringBuilder();
             byte b;
@@ -234,62 +318,62 @@ namespace Template
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public char Char() => (char)ReadByte();
+        public char ReadChar() => (char)ReadByte();
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public char[] CharArray() => Str().ToCharArray();
+        public char[] ReadCharArray() => ReadString().ToCharArray();
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public int[] IntArray(int n)
+        public int[] ReadInt32Array(int count)
         {
-            var arr = new int[n];
-            for (int i = 0; i < n; i++)
-                arr[i] = Int();
-            return arr;
+            var array = new int[count];
+            for (int i = 0; i < count; i++)
+                array[i] = ReadInt32();
+            return array;
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public long[] LongArray(int n)
+        public long[] ReadInt64Array(int count)
         {
-            var arr = new long[n];
-            for (int i = 0; i < n; i++)
-                arr[i] = Long();
-            return arr;
+            var array = new long[count];
+            for (int i = 0; i < count; i++)
+                array[i] = ReadInt64();
+            return array;
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public double[] DoubleArray(int n)
+        public double[] ReadDoubleArray(int count)
         {
-            var arr = new double[n];
-            for (int i = 0; i < n; i++)
-                arr[i] = Double();
-            return arr;
+            var array = new double[count];
+            for (int i = 0; i < count; i++)
+                array[i] = ReadDouble();
+            return array;
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public string[] StrArray(int n)
+        public string[] ReadStringArray(int count)
         {
-            var arr = new string[n];
-            for (int i = 0; i < n; i++)
-                arr[i] = Str();
-            return arr;
+            var array = new string[count];
+            for (int i = 0; i < count; i++)
+                array[i] = ReadString();
+            return array;
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public int[][] IntMatrix(int rows, int cols)
+        public int[][] ReadInt32Matrix(int rows, int cols)
         {
             var matrix = new int[rows][];
             for (int i = 0; i < rows; i++)
-                matrix[i] = IntArray(cols);
+                matrix[i] = ReadInt32Array(cols);
             return matrix;
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public long[][] LongMatrix(int rows, int cols)
+        public long[][] ReadInt64Matrix(int rows, int cols)
         {
             var matrix = new long[rows][];
             for (int i = 0; i < rows; i++)
-                matrix[i] = LongArray(cols);
+                matrix[i] = ReadInt64Array(cols);
             return matrix;
         }
 
@@ -310,18 +394,20 @@ namespace Template
             _outputBuffer.AppendLine(string.Format(format, args));
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public void Precision(double value, int digits) =>
+        public void WritePrecision(double value, int digits) =>
             _outputBuffer.AppendLine(value.ToString($"F{digits}", CultureInfo.InvariantCulture));
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public void Array<T>(IEnumerable<T> array, string sep = " ") =>
-            _outputBuffer.AppendLine(string.Join(sep, array));
+        public void WriteArray<T>(IEnumerable<T> array, string separator = " ") =>
+            _outputBuffer.AppendLine(string.Join(separator, array));
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public void Matrix<T>(T[][] matrix) => Array(matrix.Select(row => string.Join(" ", row)));
+        public void WriteMatrix<T>(T[][] matrix) =>
+            WriteArray(matrix.Select(row => string.Join(" ", row)));
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public void Pretty<T>(T value, string name = "Value") => Console.Error.WriteLine($" {name}: {value}");
+        public void Debug<T>(T value, string name = "Value") =>
+            Console.Error.WriteLine($" {name}: {value}");
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void Flush()
@@ -334,73 +420,75 @@ namespace Template
 
         public void Dispose()
         {
-            if (!_disposed)
+            if (!_isDisposed)
             {
                 Flush();
                 _inputStream.Dispose();
                 _outputStream.Dispose();
-                _disposed = true;
+                _isDisposed = true;
             }
         }
     }
-    
-    
 
-    // Other classes and methods are omitted for brevity but should be checked similarly.
     public static class CpExtensions
     {
-        
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static T Debug<T>(this T value, string name = "")
         {
             Console.Error.WriteLine($"{name}: {value}");
             return value;
         }
-        
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool IsEven(this int n) => (n & 1) == 0;
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool IsOdd(this int n) => (n & 1) == 1;
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool IsEven(this long n) => (n & 1) == 0;
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool IsOdd(this long n) => (n & 1) == 1;
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static T[] Sort<T>(this T[] arr) where T : IComparable<T>
         {
             Array.Sort(arr);
             return arr;
         }
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static T[] SortDesc<T>(this T[] arr) where T : IComparable<T>
         {
             Array.Sort(arr, (a, b) => b.CompareTo(a));
             return arr;
         }
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static T[] Reverse<T>(this T[] arr)
         {
             Array.Reverse(arr);
             return arr;
         }
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static void Swap<T>(ref T a, ref T b) => (a, b) = (b, a);
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static T Abs<T>(this T value) where T : IComparable<T>
         {
             return value.CompareTo(default(T)) < 0 ? (dynamic)value * -1 : value;
         }
     }
-    public static class LegendaryUtils
+
+    public static class Utils
     {
         public const int Mod = 1000000007;
         public const int Mod2 = 998244353;
         public const long Inf = long.MaxValue / 2;
         public const int Maxn = 2000005;
-        public static int N => Program.Int();
-        public static (int, int) NN => (Program.Int(), Program.Int());
-        public static (int, int, int) NNN => (Program.Int(), Program.Int(), Program.Int());
-        public static (int, int, int, int) NNNN => (Program.Int(), Program.Int(), Program.Int(), Program.Int());
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static long Pow(this long b, long exp, long mod = Mod)
         {
@@ -412,18 +500,23 @@ namespace Template
                 b = (b * b) % mod;
                 exp >>= 1;
             }
+
             return result;
         }
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static long Inverse(this long a, long mod = Mod) => Pow(a, mod - 2, mod);
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static long Gcd(this long a, long b)
         {
             while (b != 0) (a, b) = (b, a % b);
             return a;
         }
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static long Lcm(this long a, long b) => a / Gcd(a, b) * b;
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static int LowerBound<T>(this T[] arr, T value) where T : IComparable<T>
         {
@@ -434,8 +527,10 @@ namespace Template
                 if (arr[mid].CompareTo(value) < 0) left = mid + 1;
                 else right = mid;
             }
+
             return left;
         }
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static int UpperBound<T>(this T[] arr, T value) where T : IComparable<T>
         {
@@ -446,8 +541,10 @@ namespace Template
                 if (arr[mid].CompareTo(value) <= 0) left = mid + 1;
                 else right = mid;
             }
+
             return left;
         }
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static T[] Fill<T>(int n, T value)
         {
@@ -455,6 +552,7 @@ namespace Template
             Array.Fill(arr, value);
             return arr;
         }
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static T[] Generate<T>(int n, Func<int, T> func)
         {
@@ -463,14 +561,19 @@ namespace Template
                 arr[i] = func(i);
             return arr;
         }
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static T Max<T>(params T[] values) where T : IComparable<T> => values.Max();
+        public static T Max<T>(params T[] values) where T : IComparable<T> => values.Max()!;
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static T Min<T>(params T[] values) where T : IComparable<T> => values.Min();
+        public static T Min<T>(params T[] values) where T : IComparable<T> => values.Min()!;
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static IEnumerable<int> Range(int n) => Enumerable.Range(0, n);
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static IEnumerable<int> Range(int start, int count) => Enumerable.Range(start, count);
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool IsPrime(this int n)
         {
@@ -482,6 +585,7 @@ namespace Template
                     return false;
             return true;
         }
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool IsPrime(this long n)
         {
@@ -493,20 +597,24 @@ namespace Template
                     return false;
             return true;
         }
-        private static readonly long[] _factorials = new long[Maxn];
+
+        private static readonly long[] Factorials = new long[Maxn];
         private static bool _facInitialized = false;
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static long Factorial(int n)
         {
             if (!_facInitialized)
             {
-                _factorials[0] = 1;
+                Factorials[0] = 1;
                 for (int i = 1; i < Maxn; i++)
-                    _factorials[i] = (_factorials[i - 1] * i) % Mod;
+                    Factorials[i] = (Factorials[i - 1] * i) % Mod;
                 _facInitialized = true;
             }
-            return _factorials[n];
+
+            return Factorials[n];
         }
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static long nCr(int n, int r, long mod = Mod)
         {
@@ -514,6 +622,7 @@ namespace Template
             if (r == 0 || r == n) return 1;
             return (Factorial(n) * Inverse(Factorial(r), mod) % mod * Inverse(Factorial(n - r), mod)) % mod;
         }
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static long nPr(int n, int r, long mod = Mod)
         {
@@ -521,41 +630,54 @@ namespace Template
             return (Factorial(n) * Inverse(Factorial(n - r), mod)) % mod;
         }
     }
+
     public struct FastBitSet
     {
         private ulong bits;
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public FastBitSet(ulong initial = 0) => bits = initial;
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void Set(int pos) => bits |= (1UL << pos);
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void Clear(int pos) => bits &= ~(1UL << pos);
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void Toggle(int pos) => bits ^= (1UL << pos);
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool Get(int pos) => (bits & (1UL << pos)) != 0;
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public int Count() => System.Numerics.BitOperations.PopCount(bits);
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public int TrailingZeros() => System.Numerics.BitOperations.TrailingZeroCount(bits);
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public int LeadingZeros() => System.Numerics.BitOperations.LeadingZeroCount(bits);
     }
+
     public class UltraFastBIT
     {
         private readonly long[] tree;
         private readonly int n;
+
         public UltraFastBIT(int size)
         {
             n = size;
             tree = new long[n + 1];
         }
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void Update(int i, long delta)
         {
             for (++i; i <= n; i += i & -i)
                 tree[i] += delta;
         }
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public long Query(int i)
         {
@@ -564,24 +686,29 @@ namespace Template
                 sum += tree[i];
             return sum;
         }
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public long RangeQuery(int l, int r) => Query(r) - (l > 0 ? Query(l - 1) : 0);
     }
+
     public class FenwickTree
     {
         private readonly long[] tree;
         private readonly int n;
+
         public FenwickTree(int size)
         {
             n = size;
             tree = new long[n + 1];
         }
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void Update(int i, long delta)
         {
             for (++i; i <= n; i += i & -i)
                 tree[i] += delta;
         }
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public long Query(int i)
         {
@@ -590,22 +717,27 @@ namespace Template
                 sum += tree[i];
             return sum;
         }
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public long RangeQuery(int l, int r) => Query(r) - (l > 0 ? Query(l - 1) : 0);
     }
+
     public class DisjointSetUnion
     {
         public readonly int[] Parent, Size;
         private int components;
+
         public DisjointSetUnion(int n)
         {
             Parent = new int[n];
             for (int i = 0; i < n; i++) Parent[i] = i;
-            Size = LegendaryUtils.Fill(n, 1);
+            Size = Utils.Fill(n, 1);
             components = n;
         }
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public int Find(int x) => Parent[x] == x ? x : Parent[x] = Find(Parent[x]);
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool Union(int x, int y)
         {
@@ -617,22 +749,28 @@ namespace Template
             components--;
             return true;
         }
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public bool Connected(int x, int y) => Find(x) == Find(y);
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public int GetSize(int x) => Size[Find(x)];
+
         public int Components => components;
     }
+
     public class UltraFastSegmentTree
     {
         private readonly long[] tree;
         private readonly int n;
+
         public UltraFastSegmentTree(int size)
         {
             n = 1;
             while (n < size) n <<= 1;
             tree = new long[2 * n];
         }
+
         public UltraFastSegmentTree(long[] arr) : this(arr.Length)
         {
             for (int i = 0; i < arr.Length; i++)
@@ -640,6 +778,7 @@ namespace Template
             for (int i = n - 1; i > 0; i--)
                 tree[i] = tree[2 * i] + tree[2 * i + 1];
         }
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void Set(int pos, long val)
         {
@@ -651,6 +790,7 @@ namespace Template
                 tree[pos] = tree[2 * pos] + tree[2 * pos + 1];
             }
         }
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public long Query(int l, int r)
         {
@@ -664,19 +804,23 @@ namespace Template
                 l >>= 1;
                 r >>= 1;
             }
+
             return res;
         }
     }
+
     public class SegmentTree
     {
         private readonly long[] tree;
         private readonly int n;
+
         public SegmentTree(int size)
         {
             n = 1;
             while (n < size) n <<= 1;
             tree = new long[2 * n];
         }
+
         public SegmentTree(long[] arr) : this(arr.Length)
         {
             for (int i = 0; i < arr.Length; i++)
@@ -684,6 +828,7 @@ namespace Template
             for (int i = n - 1; i > 0; i--)
                 tree[i] = tree[2 * i] + tree[2 * i + 1];
         }
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public void Set(int pos, long val)
         {
@@ -695,6 +840,7 @@ namespace Template
                 tree[pos] = tree[2 * pos] + tree[2 * pos + 1];
             }
         }
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public long Query(int l, int r)
         {
@@ -708,9 +854,11 @@ namespace Template
                 l >>= 1;
                 r >>= 1;
             }
+
             return res;
         }
     }
+
     public static class GraphUtils
     {
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -721,17 +869,19 @@ namespace Template
                 graph[i] = new List<int>();
             return graph;
         }
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static void AddEdge(this List<int>[] graph, int u, int v, bool bidirectional = true)
         {
             graph[u].Add(v);
             if (bidirectional) graph[v].Add(u);
         }
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static int[] BFS(this List<int>[] graph, int start)
         {
             int n = graph.Length;
-            var dist = LegendaryUtils.Fill(n, -1);
+            var dist = Utils.Fill(n, -1);
             var queue = new Queue<int>();
             dist[start] = 0;
             queue.Enqueue(start);
@@ -747,8 +897,10 @@ namespace Template
                     }
                 }
             }
+
             return dist;
         }
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool[] DFS(this List<int>[] graph, int start)
         {
@@ -764,8 +916,10 @@ namespace Template
                     if (!visited[v])
                         stack.Push(v);
             }
+
             return visited;
         }
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static List<int> TopologicalSort(this List<int>[] graph)
         {
@@ -790,9 +944,11 @@ namespace Template
                         queue.Enqueue(v);
                 }
             }
+
             return result.Count == n ? result : new List<int>();
         }
     }
+
     public static class StringUtils
     {
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -810,8 +966,10 @@ namespace Template
                     r = i + z[i] - 1;
                 }
             }
+
             return z;
         }
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static int[] KMPTable(this string pattern)
         {
@@ -836,8 +994,10 @@ namespace Template
                     }
                 }
             }
+
             return lps;
         }
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static List<int> KMPSearch(this string text, string pattern)
         {
@@ -851,6 +1011,7 @@ namespace Template
                     i++;
                     j++;
                 }
+
                 if (j == pattern.Length)
                 {
                     matches.Add(i - j);
@@ -862,10 +1023,12 @@ namespace Template
                     else i++;
                 }
             }
+
             return matches;
         }
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static long PolynomialHash(this string s, long p = 31, long mod = LegendaryUtils.Mod)
+        public static long PolynomialHash(this string s, long p = 31, long mod = Utils.Mod)
         {
             long hash = 0, pow = 1;
             foreach (char c in s)
@@ -873,10 +1036,12 @@ namespace Template
                 hash = (hash + (c - 'a' + 1) * pow) % mod;
                 pow = (pow * p) % mod;
             }
+
             return hash;
         }
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public static long[] PrefixHash(this string s, long p = 31, long mod = LegendaryUtils.Mod)
+        public static long[] PrefixHash(this string s, long p = 31, long mod = Utils.Mod)
         {
             int n = s.Length;
             var hash = new long[n + 1];
@@ -887,8 +1052,10 @@ namespace Template
                 hash[i + 1] = (hash[i] + (s[i] - 'a' + 1) * pow[i]) % mod;
                 pow[i + 1] = (pow[i] * p) % mod;
             }
+
             return hash;
         }
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static bool IsPalindrome(this string s)
         {
@@ -899,39 +1066,47 @@ namespace Template
                 left++;
                 right--;
             }
+
             return true;
         }
     }
+
     public struct Pair<T1, T2> : IComparable<Pair<T1, T2>>
         where T1 : IComparable<T1>
         where T2 : IComparable<T2>
     {
         public T1 First;
         public T2 Second;
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Pair(T1 first, T2 second)
         {
             First = first;
             Second = second;
         }
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public int CompareTo(Pair<T1, T2> other)
         {
             int cmp = First.CompareTo(other.First);
             return cmp != 0 ? cmp : Second.CompareTo(other.Second);
         }
+
         public override string ToString() => $"({First}, {Second})";
     }
+
     public struct Matrix
     {
         public long[,] Data;
         public int Size;
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public Matrix(int size)
         {
             Size = size;
             Data = new long[size, size];
         }
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Matrix operator *(Matrix a, Matrix b)
         {
@@ -939,9 +1114,10 @@ namespace Template
             for (int i = 0; i < a.Size; i++)
             for (int j = 0; j < a.Size; j++)
             for (int k = 0; k < a.Size; k++)
-                result.Data[i, j] = (result.Data[i, j] + a.Data[i, k] * b.Data[k, j]) % LegendaryUtils.Mod;
+                result.Data[i, j] = (result.Data[i, j] + a.Data[i, k] * b.Data[k, j]) % Utils.Mod;
             return result;
         }
+
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         public static Matrix Power(Matrix matrix, long exp)
         {
@@ -954,6 +1130,7 @@ namespace Template
                 matrix = matrix * matrix;
                 exp >>= 1;
             }
+
             return result;
         }
     }
