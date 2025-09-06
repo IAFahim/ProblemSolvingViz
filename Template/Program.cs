@@ -25,12 +25,12 @@ namespace Template
                 var n = ReadInt32();
                 var k = ReadInt32();
                 var a = ReadInt32Array(n);
-                var hikeStateMachine = new HikeStateMachineV2(k);
+                var hikeStateMachine = new HikeFsm(k);
 
                 foreach (var d in a)
                 {
-                    var weatherEvent = d == 1 ? WeatherEvent.Rain : WeatherEvent.Sunny;
-                    hikeStateMachine.ProcessEvent(weatherEvent);
+                    var weatherEvent = d == 0 ? HikeDecision.HikeIsPossible : HikeDecision.HikeIsImpossible;
+                    hikeStateMachine.UpdateState(weatherEvent);
                 }
 
                 WriteLine(hikeStateMachine.PeaksClimbed);
@@ -95,287 +95,177 @@ namespace Template
             }
         }
 
-// Events that drive state transitions
-        public enum WeatherEvent
+
+        public enum HikeFsmState
         {
-            Sunny,
-            Rain
+            Available,
+            Hiking,
+            MandatoryRest
         }
 
-// States in the hiking state machine
-        public enum HikeState : byte
+        public enum HikeDecision
         {
-            Available, // Can start hiking (rested and ready)
-            Hiking, // Currently on a multi-day hike
-            MandatoryRest // Must rest after completing a hike
+            HikeIsPossible,
+            HikeIsImpossible
         }
 
-        public class HikeStateMachine
+        /// <summary>
+        /// The contract that every state must follow.
+        /// The 'in' keyword ensures the machine reference is not modified by the state.
+        /// </summary>
+        public interface IHikeFsmStateLogic
         {
-            private readonly int _daysRequiredForPeak;
-            private HikeState _currentState;
-            private int _consecutiveHikingDays;
+            void OnStateEnter(HikeFsm machine);
+            void OnStateExit(HikeFsm machine);
+            void OnStateUpdate(HikeDecision decision, HikeFsm machine);
+        }
 
+        public class HikeFsm
+        {
+            #region Public Properties & State
+
+            public int DaysRequiredForPeak { get; }
+
+            public int ConsecutiveHikingDays { get; private set; }
             public int PeaksClimbed { get; private set; }
+            public HikeFsmState CurrentState { get; private set; }
 
-            // State transition table following academic FSM design
-            // Maps (CurrentState, Event) -> (NextState, Action)
-            private static readonly
-                Dictionary<(HikeState, WeatherEvent), (HikeState nextState, Action<HikeStateMachine> action)>
-                TransitionTable = new()
-                {
-                    // From Available state
-                    {
-                        (HikeState.Available, WeatherEvent.Sunny),
-                        (HikeState.Hiking, machine => machine.StartOrContinueHiking())
-                    },
-                    {
-                        (HikeState.Available, WeatherEvent.Rain),
-                        (HikeState.Available, machine => machine.StayAvailable())
-                    },
+            private StateDispatcher _dispatcher;
 
-                    // From Hiking state  
-                    {
-                        (HikeState.Hiking, WeatherEvent.Sunny),
-                        (HikeState.Hiking, machine => machine.StartOrContinueHiking())
-                    },
-                    { (HikeState.Hiking, WeatherEvent.Rain), (HikeState.Available, machine => machine.AbortHike()) },
+            #endregion
 
-                    // From MandatoryRest state
-                    {
-                        (HikeState.MandatoryRest, WeatherEvent.Sunny),
-                        (HikeState.Available, machine => machine.FinishRest())
-                    },
-                    {
-                        (HikeState.MandatoryRest, WeatherEvent.Rain),
-                        (HikeState.Available, machine => machine.FinishRest())
-                    },
-                };
-
-            [MethodImpl(MethodImplOptions.AggressiveInlining)]
-            public HikeStateMachine(int daysRequiredForPeak)
+            public HikeFsm(int daysRequiredForPeak)
             {
-                _daysRequiredForPeak = daysRequiredForPeak;
-                _currentState = HikeState.Available;
-                _consecutiveHikingDays = 0;
-                PeaksClimbed = 0;
+                DaysRequiredForPeak = daysRequiredForPeak;
+                _dispatcher = new StateDispatcher();
+                CurrentState = HikeFsmState.Available;
+            }
+            
+            public void UpdateState(HikeDecision decision)
+            {
+                _dispatcher.UpdateState(decision, this);
             }
 
-            [MethodImpl(MethodImplOptions.AggressiveInlining)]
-            public void ProcessEvent(WeatherEvent weatherEvent)
-            {
-                var key = (_currentState, weatherEvent);
 
-                if (!TransitionTable.TryGetValue(key, out var transition))
+            private void SetCurrentState(HikeFsmState newState) => CurrentState = newState;
+            private void IncrementConsecutiveHikingDays() => ConsecutiveHikingDays++;
+            private void ResetConsecutiveHikingDays() => ConsecutiveHikingDays = 0;
+            private void IncrementPeaksClimbed() => PeaksClimbed++;
+            
+            
+            private struct StateDispatcher
+            {
+                private AvailableStateLogic _availableState;
+                private HikingStateLogic _hikingState;
+                private MandatoryRestStateLogic _mandatoryRestState;
+
+                public void TransitionToState(HikeFsmState newState, HikeFsm machine)
                 {
-                    throw new InvalidOperationException(
-                        $"No transition defined for state {_currentState} and event {weatherEvent}");
+                    var previousState = machine.CurrentState;
+                    OnStateExit(previousState, machine);
+                    machine.SetCurrentState(newState);
+                    OnStateEnter(newState, machine);
                 }
-
-                // Execute the action (may modify state and trigger further transitions)
-                transition.action(this);
-
-                // Transition to next state (unless action already changed it)
-                if (_currentState == key.Item1) // Only transition if action didn't already change state
+                
+                private void OnStateEnter(HikeFsmState state, HikeFsm machine)
                 {
-                    _currentState = transition.nextState;
-                }
-            }
-
-            // Action methods encapsulating the behavior for each transition
-            [MethodImpl(MethodImplOptions.AggressiveInlining)]
-            private void StartOrContinueHiking()
-            {
-                _consecutiveHikingDays++;
-
-                // Check if we've completed the required hiking days
-                if (_consecutiveHikingDays == _daysRequiredForPeak)
-                {
-                    PeaksClimbed++;
-                    _consecutiveHikingDays = 0;
-                    _currentState = HikeState.MandatoryRest; // Override transition - must rest after peak
-                }
-                // else: stay in Hiking state, let normal transition handle it
-            }
-
-            [MethodImpl(MethodImplOptions.AggressiveInlining)]
-            private void StayAvailable()
-            {
-                // No action needed - already available and weather is bad
-                // Normal state transition will keep us in Available state
-            }
-
-            [MethodImpl(MethodImplOptions.AggressiveInlining)]
-            private void AbortHike()
-            {
-                _consecutiveHikingDays = 0;
-                // Normal transition will move us back to Available state
-            }
-
-            [MethodImpl(MethodImplOptions.AggressiveInlining)]
-            private void FinishRest()
-            {
-                // Rest period is over - normal transition will move us to Available state
-            }
-        }
-
-        public enum HikeActionType
-        {
-            None,
-            StartOrContinueHiking,
-            AbortHike,
-            FinishRest
-        }
-
-        [method: MethodImpl(MethodImplOptions.AggressiveInlining)]
-        public class HikeStateMachineV2(int daysRequiredForPeak)
-        {
-            private HikeState _currentState = HikeState.Available;
-            private int _consecutiveHikingDays;
-
-            public int PeaksClimbed { get; private set; }
-
-            // A struct to define a single, immutable transition rule.
-            // Being a struct in an array ensures cache-friendly contiguous memory layout.
-            private readonly struct Transition(HikeState current, WeatherEvent ev, HikeState next, HikeActionType act)
-            {
-                public readonly HikeState CurrentState = current;
-                public readonly WeatherEvent WeatherEvent = ev;
-                public readonly HikeState NextState = next;
-                public readonly HikeActionType Action = act;
-            }
-
-            // --- THE DEFINITIVE TRANSITION TABLE ---
-            // Declarative, easy to read, and memory-efficient for sparse definitions.
-            // Each line is a complete, self-contained rule. Adding/removing transitions
-            // is trivial and safe.
-            private static readonly Transition[] TransitionTable =
-            {
-                // CurrentState        Event              NextState          Action
-                new(HikeState.Available, WeatherEvent.Sunny, HikeState.Hiking, HikeActionType.StartOrContinueHiking),
-                new(HikeState.Available, WeatherEvent.Rain, HikeState.Available, HikeActionType.None),
-                new(HikeState.Hiking, WeatherEvent.Sunny, HikeState.Hiking, HikeActionType.StartOrContinueHiking),
-                new(HikeState.Hiking, WeatherEvent.Rain, HikeState.Available, HikeActionType.AbortHike),
-                new(HikeState.MandatoryRest, WeatherEvent.Sunny, HikeState.Available, HikeActionType.FinishRest),
-                new(HikeState.MandatoryRest, WeatherEvent.Rain, HikeState.Available, HikeActionType.FinishRest),
-            };
-
-            [MethodImpl(MethodImplOptions.AggressiveInlining)]
-            public void ProcessEvent(WeatherEvent weatherEvent)
-            {
-                // The lookup is a tight, cache-friendly loop. For a reasonable number
-                // of transitions (< 50-100), this often outperforms more complex lookups.
-                foreach (ref readonly var transition in TransitionTable.AsSpan())
-                {
-                    if (transition.CurrentState == _currentState && transition.WeatherEvent == weatherEvent)
+                    switch (state)
                     {
-                        var originalState = _currentState;
-
-                        ExecuteAction(transition.Action);
-
-                        // Transition to the next state ONLY if the action didn't already
-                        // override it (e.g., reaching the peak forces a REST state).
-                        if (_currentState == originalState)
-                        {
-                            _currentState = transition.NextState;
-                        }
-
-                        return; // Transition found and processed.
+                        case HikeFsmState.Available: _availableState.OnStateEnter(machine); break;
+                        case HikeFsmState.Hiking: _hikingState.OnStateEnter(machine); break;
+                        case HikeFsmState.MandatoryRest: _mandatoryRestState.OnStateEnter(machine); break;
                     }
                 }
 
-                throw new InvalidOperationException(
-                    $"No transition defined for state {_currentState} and event {weatherEvent}");
+                public void UpdateState(HikeDecision decision, HikeFsm machine)
+                {
+                    switch (machine.CurrentState)
+                    {
+                        case HikeFsmState.Available: _availableState.OnStateUpdate(decision, machine); break;
+                        case HikeFsmState.Hiking: _hikingState.OnStateUpdate(decision, machine); break;
+                        case HikeFsmState.MandatoryRest:
+                            _mandatoryRestState.OnStateUpdate(decision, machine); break;
+                    }
+                }
+
+                private void OnStateExit(HikeFsmState state, HikeFsm machine)
+                {
+                    switch (state)
+                    {
+                        case HikeFsmState.Available: _availableState.OnStateExit(machine); break;
+                        case HikeFsmState.Hiking: _hikingState.OnStateExit(machine); break;
+                        case HikeFsmState.MandatoryRest: _mandatoryRestState.OnStateExit(machine); break;
+                    }
+                }
+            }
+            
+            private struct AvailableStateLogic : IHikeFsmStateLogic
+            {
+                public void OnStateEnter(HikeFsm machine)
+                {
+                    machine.ResetConsecutiveHikingDays();
+                }
+
+                public void OnStateExit(HikeFsm machine)
+                {
+                }
+
+                public void OnStateUpdate(HikeDecision decision, HikeFsm machine)
+                {
+                    if (decision == HikeDecision.HikeIsPossible)
+                    {
+                        machine._dispatcher.TransitionToState(HikeFsmState.Hiking, machine);
+                    }
+                }
             }
 
-            [MethodImpl(MethodImplOptions.AggressiveInlining)]
-            private void ExecuteAction(HikeActionType actionType)
+            private struct HikingStateLogic : IHikeFsmStateLogic
             {
-                switch (actionType)
+                public void OnStateEnter(HikeFsm machine)
                 {
-                    case HikeActionType.StartOrContinueHiking:
-                        _consecutiveHikingDays++;
-                        if (_consecutiveHikingDays == daysRequiredForPeak)
-                        {
-                            PeaksClimbed++;
-                            _consecutiveHikingDays = 0;
-                            _currentState = HikeState.MandatoryRest; // Action overrides next state
-                        }
+                    machine.IncrementConsecutiveHikingDays();
+                    
+                    if (machine.ConsecutiveHikingDays >= machine.DaysRequiredForPeak)
+                    {
+                        machine.IncrementPeaksClimbed();
+                        machine._dispatcher.TransitionToState(HikeFsmState.MandatoryRest, machine);
+                        return;
+                    }
+                }
 
-                        break;
-                    case HikeActionType.AbortHike:
-                        _consecutiveHikingDays = 0;
-                        break;
-                    case HikeActionType.FinishRest:
-                    case HikeActionType.None:
-                        // No operation needed.
-                        break;
+                public void OnStateExit(HikeFsm machine)
+                {
+                }
+
+                public void OnStateUpdate(HikeDecision decision, HikeFsm machine)
+                {
+                    if (decision == HikeDecision.HikeIsImpossible)
+                    {
+                        machine._dispatcher.TransitionToState(HikeFsmState.Available, machine);
+                    }
+                    else if (decision == HikeDecision.HikeIsPossible)
+                    {
+                        machine._dispatcher.TransitionToState(HikeFsmState.Hiking, machine);
+                    }
+                }
+            }
+
+            private struct MandatoryRestStateLogic : IHikeFsmStateLogic
+            {
+                public void OnStateEnter(HikeFsm machine)
+                {
+                }
+
+                public void OnStateExit(HikeFsm machine)
+                {
+                }
+
+                public void OnStateUpdate(HikeDecision decision, HikeFsm machine)
+                {
+                    machine._dispatcher.TransitionToState(HikeFsmState.Available, machine);
                 }
             }
         }
-
-        private static void SolveBBtree()
-        {
-            var t = ReadInt32();
-            for (int _ = 0; _ < t; _++)
-            {
-                var n = ReadInt32();
-                var k = ReadInt32();
-                var a = ReadInt32Array(n);
-
-                // Test all three approaches
-                var behaviorTreeSolver = new BehaviorTreeHikingSolver(k);
-                // var utilityAISolver = new UtilityAIHikingSolver(k);
-                // var goalOrientedSolver = new GOAPHikingSolver(k);
-
-                foreach (var d in a)
-                {
-                    var isRaining = d == 1;
-                    behaviorTreeSolver.ProcessDay(isRaining);
-                    // utilityAISolver.ProcessDay(isRaining);
-                    // goalOrientedSolver.ProcessDay(isRaining);
-                }
-
-                WriteLine(behaviorTreeSolver.PeaksClimbed);
-                // All should produce the same result
-                // WriteLine($"BT: {behaviorTreeSolver.PeaksClimbed}, UAI: {utilityAISolver.PeaksClimbed}, GOAP: {goalOrientedSolver.PeaksClimbed}");
-            }
-        }
-
-        private static void SolveBUtilityAIHiking()
-        {
-            var t = ReadInt32();
-            for (int _ = 0; _ < t; _++)
-            {
-                var n = ReadInt32();
-                var k = ReadInt32();
-                var a = ReadInt32Array(n);
-
-                // Test all three approaches
-                // var behaviorTreeSolver = new BehaviorTreeHikingSolver(k);
-                var utilityAISolver = new UtilityAIHikingSolver(k);
-                // var goalOrientedSolver = new GOAPHikingSolver(k);
-
-                foreach (var d in a)
-                {
-                    var isRaining = d == 1;
-                    // behaviorTreeSolver.ProcessDay(isRaining);
-                    utilityAISolver.ProcessDay(isRaining);
-                    // goalOrientedSolver.ProcessDay(isRaining);
-                }
-
-                WriteLine(utilityAISolver.PeaksClimbed);
-                // All should produce the same result
-                // WriteLine($"BT: {behaviorTreeSolver.PeaksClimbed}, UAI: {utilityAISolver.PeaksClimbed}, GOAP: {goalOrientedSolver.PeaksClimbed}");
-            }
-        }
-        
-        
-
-
-// ============================================
-// 1. BEHAVIOR TREE APPROACH
-// ============================================
 
         public enum BTNodeResult
         {
@@ -389,7 +279,6 @@ namespace Template
             public abstract BTNodeResult Execute(BehaviorTreeHikingSolver context);
         }
 
-// Composite nodes
         public class SelectorNode : BTNode
         {
             private readonly List<BTNode> _children = new();
@@ -434,7 +323,6 @@ namespace Template
             }
         }
 
-// Condition nodes
         public class IsRainingCondition : BTNode
         {
             public override BTNodeResult Execute(BehaviorTreeHikingSolver context)
@@ -467,7 +355,6 @@ namespace Template
             }
         }
 
-// Action nodes
         public class RestAction : BTNode
         {
             public override BTNodeResult Execute(BehaviorTreeHikingSolver context)
@@ -521,30 +408,17 @@ namespace Template
             {
                 _daysToClimbPeak = daysToClimbPeak;
 
-                // Build behavior tree: Root selector chooses between different behaviors
-                _rootNode = new SelectorNode(
-                    // Priority 1: If it's raining, handle rain
-                    new SequenceNode(
+                _rootNode = new SelectorNode(new SequenceNode(
                         new IsRainingCondition(),
-                        new SelectorNode(
-                            // If hiking, abort hike and rest
-                            new SequenceNode(new IsHikingCondition(), new AbortHikeAction()),
-                            // Otherwise just rest
-                            new RestAction()
+                        new SelectorNode(new SequenceNode(new IsHikingCondition(), new AbortHikeAction()), new RestAction()
                         )
-                    ),
-                    // Priority 2: If needs mandatory rest, rest
-                    new SequenceNode(
+                    ), new SequenceNode(
                         new NeedsRestCondition(),
                         new RestAction()
-                    ),
-                    // Priority 3: If currently hiking, continue
-                    new SequenceNode(
+                    ), new SequenceNode(
                         new IsHikingCondition(),
                         new ContinueHikeAction()
-                    ),
-                    // Priority 4: If resting and sunny, start hiking
-                    new SequenceNode(
+                    ), new SequenceNode(
                         new IsRestingCondition(),
                         new StartHikeAction()
                     )
@@ -590,14 +464,10 @@ namespace Template
                 {
                     PeaksClimbed++;
                     _currentHikingDays = 0;
-                    NeedsRest = true; // Must rest after completing peak
+                    NeedsRest = true;
                 }
             }
         }
-
-// ============================================
-// 2. UTILITY AI APPROACH
-// ============================================
 
         public class UtilityAIHikingSolver
         {
@@ -621,7 +491,6 @@ namespace Template
             {
                 _isRaining = isRaining;
 
-                // Calculate utility scores for each possible action
                 var actions = new[]
                 {
                     new { Action = "Rest", Utility = CalculateRestUtility() },
@@ -630,7 +499,6 @@ namespace Template
                     new { Action = "AbortHike", Utility = CalculateAbortHikeUtility() }
                 };
 
-                // Choose action with highest utility
                 var bestAction = actions.MaxBy(arg => arg.Utility);
 
                 switch (bestAction.Action)
@@ -647,10 +515,9 @@ namespace Template
             {
                 float utility = 0f;
 
-                // High utility if we need rest or it's raining
                 if (_needsRest) utility += 100f;
                 if (_isRaining) utility += 80f;
-                if (_isResting && !_isRaining) utility -= 20f; // Prefer action when possible
+                if (_isResting && !_isRaining) utility -= 20f;
 
                 return utility;
             }
@@ -660,12 +527,12 @@ namespace Template
             {
                 float utility = 0f;
 
-                if (!_isResting) return -1000f; // Can't start if not resting
-                if (_needsRest) return -1000f; // Can't start if needs rest
-                if (_isRaining) return -1000f; // Can't start in rain
+                if (!_isResting) return -1000f;
+                if (_needsRest) return -1000f;
+                if (_isRaining) return -1000f;
 
-                utility += 50f; // Base utility for starting hike
-                utility += (float)(_daysToClimbPeak - _currentHikingDays) * 10f; // Prefer when more days needed
+                utility += 50f;
+                utility += (float)(_daysToClimbPeak - _currentHikingDays) * 10f;
 
                 return utility;
             }
@@ -675,11 +542,10 @@ namespace Template
             {
                 float utility = 0f;
 
-                if (_currentHikingDays == 0) return -1000f; // Can't continue if not hiking
-                if (_isRaining) return -1000f; // Can't continue in rain
+                if (_currentHikingDays == 0) return -1000f;
+                if (_isRaining) return -1000f;
 
-                utility += 100f; // High utility - don't waste progress
-                // utility += _currentHikingDays * 20f; // Higher utility with more invested days
+                utility += 100f;
 
                 return utility;
             }
@@ -689,10 +555,10 @@ namespace Template
             {
                 float utility = 0f;
 
-                if (_currentHikingDays == 0) return -1000f; // Can't abort if not hiking
-                if (!_isRaining) return -50f; // Don't abort unless necessary
+                if (_currentHikingDays == 0) return -1000f;
+                if (!_isRaining) return -50f;
 
-                utility += 60f; // Necessary when raining
+                utility += 60f;
 
                 return utility;
             }
@@ -759,7 +625,7 @@ namespace Template
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
         private static void Solve()
         {
-            SolveBUtilityAIHiking();
+            SolveB();
         }
 
         private static bool _isLocalMode = false;
