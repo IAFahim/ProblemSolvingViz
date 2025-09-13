@@ -2,6 +2,10 @@
 Microsoft Visual Studio Solution File, Format Version 12.00
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Template", "Template\Template.csproj", "{DB2B023A-F70E-4C79-A3FD-1829FA47D956}"
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "CodeForce", "CodeForce", "{C0B8755C-2130-4095-B397-787D21887134}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "2137", "2137\2137.csproj", "{BCAA3B71-3DA2-471D-8AC2-1EABEEEAEB03}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -12,5 +16,12 @@ Global
 		{DB2B023A-F70E-4C79-A3FD-1829FA47D956}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{DB2B023A-F70E-4C79-A3FD-1829FA47D956}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{DB2B023A-F70E-4C79-A3FD-1829FA47D956}.Release|Any CPU.Build.0 = Release|Any CPU
+		{BCAA3B71-3DA2-471D-8AC2-1EABEEEAEB03}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{BCAA3B71-3DA2-471D-8AC2-1EABEEEAEB03}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{BCAA3B71-3DA2-471D-8AC2-1EABEEEAEB03}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{BCAA3B71-3DA2-471D-8AC2-1EABEEEAEB03}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{BCAA3B71-3DA2-471D-8AC2-1EABEEEAEB03} = {C0B8755C-2130-4095-B397-787D21887134}
 	EndGlobalSection
 EndGlobal
