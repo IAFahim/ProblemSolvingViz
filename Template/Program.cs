@@ -36,42 +36,20 @@ namespace Template
             SolveA();
         }
 
-        private static bool _isLocalMode = false;
         private static HyperIO _io;
 
         public static void Main(string[] _)
         {
-            try
-            {
-                var currentDirectory = Directory.GetCurrentDirectory();
-                var parentDirectory = Directory.GetParent(currentDirectory)!.Parent!.Parent!.FullName;
-                var programFile = Path.Combine(parentDirectory, "input.cs");
-                _isLocalMode = true;
-            }
-            catch
-            {
-                _isLocalMode = false;
-            }
-
-            if (_isLocalMode)
-            {
-                InitializeIO();
-                Solve();
-            }
-            else
-            {
-                InitializeIO();
-                Solve();
-            }
-
+            _io = InitializeStdInputOutput();
+            Solve();
             _io.Flush();
         }
 
-        private static void InitializeIO()
+        private static HyperIO InitializeStdInputOutput()
         {
             var inputStream = Console.OpenStandardInput();
             var outputStream = Console.OpenStandardOutput();
-            _io = new HyperIO(inputStream, outputStream);
+            return new HyperIO(inputStream, outputStream);
         }
 
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
